@@ -1,0 +1,140 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Kubernetes Deployment — Smart Financial Market Analytics (Apache Spark)
+# ─────────────────────────────────────────────────────────────────────────────
+# Apply:   kubectl apply -f kubernetes/deployment.yaml
+# ─────────────────────────────────────────────────────────────────────────────
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: financial-spark-app
+  namespace: default
+  labels:
+    app: financial-spark-app
+    version: "1.0"
+    component: analytics
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: financial-spark-app
+  template:
+    metadata:
+      labels:
+        app: financial-spark-app
+        version: "1.0"
+    spec:
+      containers:
+        - name: spark-app
+          image: financial-spark-app:latest      # built via Dockerfile
+          imagePullPolicy: Never                 # use local image (Minikube)
+          ports:
+            - containerPort: 4040
+              name: spark-ui
+            - containerPort: 8080
+              name: spark-master
+          env:
+            - name: PYSPARK_PYTHON
+              value: "python3"
+            - name: SPARK_MASTER
+              value: "local[*]"
+          resources:
+            requests:
+              memory: "2Gi"
+              cpu:    "1000m"
+            limits:
+              memory: "4Gi"
+              cpu:    "2000m"
+          volumeMounts:
+            - name: data-volume
+              mountPath: /app/data
+      volumes:
+        - name: data-volume
+          emptyDir: {}
+
+---
+# ─────────────────────────────────────────────────────────────────────────────
+# Spark Master Deployment (standalone cluster mode)
+# ─────────────────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spark-master
+  namespace: default
+  labels:
+    app: spark-master
+    component: spark-cluster
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: spark-master
+  template:
+    metadata:
+      labels:
+        app: spark-master
+    spec:
+      containers:
+        - name: spark-master
+          image: bitnami/spark:3.5.1
+          env:
+            - name: SPARK_MODE
+              value: master
+            - name: SPARK_RPC_AUTHENTICATION_ENABLED
+              value: "no"
+            - name: SPARK_RPC_ENCRYPTION_ENABLED
+              value: "no"
+          ports:
+            - containerPort: 8080
+              name: web-ui
+            - containerPort: 7077
+              name: spark
+          resources:
+            requests:
+              memory: "1Gi"
+              cpu:    "500m"
+            limits:
+              memory: "2Gi"
+              cpu:    "1000m"
+
+---
+# ─────────────────────────────────────────────────────────────────────────────
+# Spark Worker Deployment
+# ─────────────────────────────────────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spark-worker
+  namespace: default
+  labels:
+    app: spark-worker
+    component: spark-cluster
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: spark-worker
+  template:
+    metadata:
+      labels:
+        app: spark-worker
+    spec:
+      containers:
+        - name: spark-worker
+          image: bitnami/spark:3.5.1
+          env:
+            - name: SPARK_MODE
+              value: worker
+            - name: SPARK_MASTER_URL
+              value: spark://spark-master:7077
+            - name: SPARK_WORKER_MEMORY
+              value: 2G
+            - name: SPARK_WORKER_CORES
+              value: "2"
+          resources:
+            requests:
+              memory: "2Gi"
+              cpu:    "1000m"
+            limits:
+              memory: "3Gi"
+              cpu:    "2000m"

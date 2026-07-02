@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+
+# Data warehouse (generated, large)
+data/warehouse/
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Docker build cache
+.dockerignore
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temporary extract file
+case_study_text.txt
+
+# Logs
+*.log
+spark-warehouse/
+derby.log
+metastore_db/

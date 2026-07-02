@@ -1,0 +1,64 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Kubernetes Services — Smart Financial Market Analytics (Apache Spark)
+# ─────────────────────────────────────────────────────────────────────────────
+# Apply:   kubectl apply -f kubernetes/service.yaml
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Spark UI Service (NodePort — accessible on Minikube)
+apiVersion: v1
+kind: Service
+metadata:
+  name: financial-spark-ui
+  namespace: default
+  labels:
+    app: financial-spark-app
+spec:
+  type: NodePort
+  selector:
+    app: financial-spark-app
+  ports:
+    - name: spark-ui
+      protocol: TCP
+      port: 4040
+      targetPort: 4040
+      nodePort: 30040
+
+---
+# Spark Master Service
+apiVersion: v1
+kind: Service
+metadata:
+  name: spark-master
+  namespace: default
+  labels:
+    app: spark-master
+spec:
+  type: ClusterIP
+  selector:
+    app: spark-master
+  ports:
+    - name: web-ui
+      port: 8080
+      targetPort: 8080
+    - name: spark
+      port: 7077
+      targetPort: 7077
+
+---
+# Spark Master UI (NodePort — accessible externally)
+apiVersion: v1
+kind: Service
+metadata:
+  name: spark-master-ui
+  namespace: default
+  labels:
+    app: spark-master
+spec:
+  type: NodePort
+  selector:
+    app: spark-master
+  ports:
+    - name: web-ui
+      port: 8080
+      targetPort: 8080
+      nodePort: 30080
